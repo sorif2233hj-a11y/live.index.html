@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live English Board | User & Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .blue-gradient { background: linear-gradient(135deg, #1e40af 0%, #7c3aed 100%); }
+        .admin-sidebar { background: #111827; color: white; }
+        video { transform: scaleX(-1); background: #111; border-radius: 20px; width: 100%; height: 100%; object-fit: cover; }
+        .active-btn { background-color: #ef4444 !important; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+
+    <!-- 🚪 Login Section -->
+    <div id="loginPage" class="fixed inset-0 z-[100] bg-white flex items-center justify-center p-4">
+        <div class="max-w-md w-full p-8 shadow-2xl rounded-3xl border text-center">
+            <h1 class="text-3xl font-bold text-blue-600 mb-2">LIVE BOARD</h1>
+            <p class="text-gray-500 mb-6">Enter details to continue</p>
+            <input type="email" id="loginEmail" placeholder="Gmail or Phone" class="w-full border p-3 rounded-xl mb-4 outline-blue-500">
+            <input type="password" id="loginPass" placeholder="Password (only for admin)" class="w-full border p-3 rounded-xl mb-4 outline-blue-500">
+            <button onclick="handleLogin()" class="w-full blue-gradient text-white py-3 rounded-xl font-bold shadow-lg">Login Now</button>
+            <p class="mt-4 text-xs text-gray-400">Admin: admin@gmail.com | Pass: 1234</p>
+        </div>
+    </div>
+
+    <!-- 📱 User App Content -->
+    <div id="appBody" class="hidden">
+        <!-- Navbar -->
+        <nav class="sticky top-0 z-50 blue-gradient text-white shadow-lg p-4">
+            <div class="container mx-auto flex justify-between items-center">
+                <h1 class="text-xl font-bold cursor-pointer" onclick="showSection('home')">🎓 Live English</h1>
+                <div class="flex items-center gap-3">
+                    <span id="navUserName" class="hidden md:inline font-medium">User</span>
+                    <img id="navUserAvatar" onclick="showSection('profile')" src="https://ui-avatars.com/api/?name=User" class="w-10 h-10 rounded-full border-2 border-white cursor-pointer">
+                    <button onclick="location.reload()" class="text-sm bg-red-500 px-2 py-1 rounded">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Home Section -->
+        <section id="homeSection" class="container mx-auto p-4">
+            <div class="mt-4 flex flex-col md:flex-row gap-4 items-center justify-between">
+                <input type="text" id="boardSearch" oninput="filterBoards()" placeholder="🔎 Search Board Name..." class="w-full md:w-1/2 p-4 rounded-2xl shadow-sm border focus:ring-2 ring-blue-400 outline-none">
+                <button onclick="showSection('create')" class="bg-blue-600 text-white px-8 py-4 rounded-2xl font-bold shadow-md hover:bg-blue-700 w-full md:w-auto">+ Create Board</button>
+            </div>
+            <h3 class="text-xl font-bold mt-8 mb-4">🟢 Active Boards</h3>
+            <div id="boardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- Create Section -->
+        <section id="createSection" class="hidden container mx-auto p-6 max-w-xl">
+            <div class="bg-white p-8 rounded-3xl shadow-lg border">
+                <h2 class="text-2xl font-bold mb-6">Create New Board</h2>
+                <input type="text" id="bName" placeholder="Board Name" class="w-full border p-4 rounded-xl mb-4">
+                <input type="text" id="bTopic" placeholder="Topic" class="w-full border p-4 rounded-xl mb-4">
+                <button onclick="startNewBoard()" class="w-full blue-gradient text-white py-4 rounded-xl font-bold">START BOARD</button>
+            </div>
+        </section>
+
+        <!-- Live Room Section -->
+        <section id="liveRoom" class="hidden fixed inset-0 bg-gray-900 z-[60] flex flex-col">
+            <div class="p-4 bg-black/50 text-white flex justify-between items-center">
+                <div>
+                    <h3 id="activeBoardTitle" class="font-bold">Room</h3>
+                    <p id="roomTimer" class="text-red-400 text-sm font-mono">Time: 00:00</p>
+                </div>
+                <button onclick="exitRoom()" class="bg-red-600 px-4 py-2 rounded-lg text-sm">Exit</button>
+            </div>
+            <div class="flex-1 relative p-4 flex flex-col md:flex-row gap-4">
+                <div class="flex-1 bg-black rounded-3xl overflow-hidden relative">
+                    <video id="localVideo" autoplay playsinline></video>
+                    <div class="absolute bottom-6 left-0 right-0 flex justify-center gap-6">
+                        <button id="camBtn" onclick="toggleCam()" class="w-14 h-14 rounded-full bg-white/20 text-white flex items-center justify-center backdrop-blur"><i id="camIcon" class="fas fa-video"></i></button>
+                        <button id="micBtn" onclick="toggleMic()" class="w-14 h-14 rounded-full bg-white/20 text-white flex items-center justify-center backdrop-blur"><i id="micIcon" class="fas fa-microphone"></i></button>
+                    </div>
+                </div>
+                <div class="w-full md:w-80 bg-white rounded-3xl p-4 flex flex-col shadow-xl">
+                    <h4 class="font-bold border-b pb-2">Live Chat</h4>
+                    <div id="chatArea" class="flex-1 overflow-y-auto text-sm space-y-2 py-2"></div>
+                    <div class="flex gap-2">
+                        <input type="text" id="msgInput" placeholder="Message..." class="flex-1 border p-2 rounded-lg outline-none">
+                        <button onclick="sendMsg()" class="bg-blue-600 text-white px-3 rounded-lg"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Profile Section -->
+        <section id="profileSection" class="hidden container mx-auto p-6 max-w-xl">
+            <div class="bg-white p-8 rounded-3xl shadow-lg border text-center">
+                <img id="pImg" src="https://ui-avatars.com/api/?name=User" class="w-24 h-24 rounded-full mx-auto mb-4 border-4 border-blue-500">
+                <input type="text" id="pNameInput" placeholder="Enter Full Name" class="w-full border p-3 rounded-xl mb-4 text-center text-xl font-bold">
+                <button onclick="saveProfile()" class="w-full blue-gradient text-white py-3 rounded-xl font-bold">SAVE PROFILE</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- 🛠️ Admin Dashboard Section -->
+    <div id="adminBody" class="hidden min-h-screen flex">
+        <!-- Sidebar -->
+        <div class="w-64 admin-sidebar p-6 hidden md:block">
+            <h2 class="text-2xl font-bold text-blue-400 mb-8">Admin Panel</h2>
+            <nav class="space-y-4">
+                <a href="#" class="block hover:text-blue-400"><i class="fas fa-chart-line mr-2"></i> Dashboard</a>
+                <a href="#" class="block hover:text-blue-400"><i class="fas fa-users mr-2"></i> Manage Users</a>
+                <a href="#" class="block hover:text-blue-400"><i class="fas fa-video mr-2"></i> Live Boards</a>
+                <button onclick="location.reload()" class="block text-red-400 mt-10">Logout</button>
+            </nav>
+        </div>
+        <!-- Main Content -->
+        <div class="flex-1 p-8">
+            <h2 class="text-3xl font-bold mb-6 text-gray-800">System Overview</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="bg-white p-6 rounded-2xl shadow-md border-t-4 border-blue-500 text-center">
+                    <p class="text-gray-500">Active Boards</p>
+                    <h3 id="adminStatsBoards" class="text-4xl font-bold">0</h3>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-md border-t-4 border-green-500 text-center">
+                    <p class="text-gray-500">Total Users</p>
+                    <h3 class="text-4xl font-bold">1,240</h3>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-md border-t-4 border-purple-500 text-center">
+                    <p class="text-gray-500">Server Status</p>
+                    <h3 class="text-xl font-bold text-green-500">Excellent</h3>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold mb-4">Manage Active Boards</h3>
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="p-4">Board Name</th>
+                            <th class="p-4">Host</th>
+                            <th class="p-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminBoardTable">
+                        <!-- Admin can delete boards from here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+        let timerInterval = null;
+        let seconds = 0;
+        let boards = [];
+
+        // 1. লগইন লজিক (Admin & User Separate)
+        function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPass').value;
+
+            if(!email) return alert("Please enter email");
+
+            // Admin Login Check
+            if(email === "admin@gmail.com" && pass === "1234") {
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('adminBody').classList.remove('hidden');
+            } else {
+                // User Login
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('appBody').classList.remove('hidden');
+                document.getElementById('navUserName').innerText = email.split('@')[0];
+            }
+        }
+
+        // 2. সেকশন পরিবর্তন
+        function showSection(id) {
+            ['homeSection', 'createSection', 'profileSection', 'liveRoom'].forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+            });
+            document.getElementById(id + 'Section').classList.remove('hidden');
+        }
+
+        // 3. নতুন বোর্ড তৈরি (Updated for Admin Visibility)
+        function startNewBoard() {
+            const name = document.getElementById('bName').value;
+            const topic = document.getElementById('bTopic').value;
+            if(!name || !topic) return alert("All fields required");
+
+            const boardId = Date.now();
+            const newBoard = { id: boardId, name: name, topic: topic, host: document.getElementById('navUserName').innerText };
+            boards.push(newBoard);
+
+            renderBoards();
+            updateAdminTable();
+            showSection('home');
+            
+            document.getElementById('bName').value = "";
+            document.getElementById('bTopic').value = "";
+        }
+
+        // 4. বোর্ড রেন্ডার করা (User Side)
+        function renderBoards() {
+            const container = document.getElementById('boardsContainer');
+            container.innerHTML = "";
+            boards.forEach(b => {
+                container.innerHTML += `
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border board-card border-l-8 border-blue-500">
+                        <span class="text-green-500 text-xs font-bold">● LIVE</span>
+                        <h3 class="text-xl font-bold mt-1 card-title">${b.name}</h3>
+                        <p class="text-gray-500 text-sm mb-4">Topic: ${b.topic}</p>
+                        <button onclick="joinBoard('${b.name}')" class="w-full py-2 bg-blue-50 text-blue-600 rounded-xl font-bold">Join Room</button>
+                    </div>
+                `;
+            });
+            document.getElementById('adminStatsBoards').innerText = boards.length;
+        }
+
+        // 5. এডমিন টেবিল আপডেট করা
+        function updateAdminTable() {
+            const tableBody = document.getElementById('adminBoardTable');
+            tableBody.innerHTML = "";
+            boards.forEach(b => {
+                tableBody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="p-4">${b.name}</td>
+                        <td class="p-4 text-blue-600">${b.host}</td>
+                        <td class="p-4">
+                            <button onclick="deleteBoard(${b.id})" class="bg-red-500 text-white px-3 py-1 rounded text-sm"><i class="fas fa-trash"></i> Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // 6. এডমিন বোর্ড ডিলিট ফাংশন
+        function deleteBoard(id) {
+            if(confirm("Are you sure you want to shut down this board?")) {
+                boards = boards.filter(b => b.id !== id);
+                renderBoards();
+                updateAdminTable();
+            }
+        }
+
+        // 7. সার্চিং
+        function filterBoards() {
+            const query = document.getElementById('boardSearch').value.toLowerCase();
+            document.querySelectorAll('.board-card').forEach(card => {
+                const title = card.querySelector('.card-title').innerText.toLowerCase();
+                card.style.display = title.includes(query) ? "block" : "none";
+            });
+        }
+
+        // 8. ক্যামেরা ও মাইক ফাংশন
+        async function joinBoard(name) {
+            document.getElementById('activeBoardTitle').innerText = name;
+            document.getElementById('liveRoom').classList.remove('hidden');
+            startTimer();
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                document.getElementById('localVideo').srcObject = stream;
+            } catch (e) { alert("Camera not found!"); }
+        }
+
+        function toggleCam() {
+            const videoTrack = stream.getVideoTracks()[0];
+            videoTrack.enabled = !videoTrack.enabled;
+            document.getElementById('camBtn').classList.toggle('active-btn', !videoTrack.enabled);
+            document.getElementById('camIcon').className = videoTrack.enabled ? "fas fa-video" : "fas fa-video-slash";
+        }
+
+        function toggleMic() {
+            const audioTrack = stream.getAudioTracks()[0];
+            audioTrack.enabled = !audioTrack.enabled;
+            document.getElementById('micBtn').classList.toggle('active-btn', !audioTrack.enabled);
+            document.getElementById('micIcon').className = audioTrack.enabled ? "fas fa-microphone" : "fas fa-microphone-slash";
+        }
+
+        function exitRoom() {
+            if(stream) stream.getTracks().forEach(t => t.stop());
+            clearInterval(timerInterval);
+            document.getElementById('liveRoom').classList.add('hidden');
+        }
+
+        function startTimer() {
+            seconds = 0; clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                seconds++;
+                let m = Math.floor(seconds / 60), s = seconds % 60;
+                document.getElementById('roomTimer').innerText = `Time: ${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`;
+            }, 1000);
+        }
+
+        function saveProfile() {
+            const name = document.getElementById('pNameInput').value;
+            if(!name) return alert("Enter name");
+            document.getElementById('navUserName').innerText = name;
+            document.getElementById('navUserAvatar').src = `https://ui-avatars.com/api/?name=${name}`;
+            showSection('home');
+        }
+
+        function sendMsg() {
+            const input = document.getElementById('msgInput');
+            if(!input.value) return;
+            document.getElementById('chatArea').innerHTML += `<div class="bg-gray-100 p-2 rounded-lg"><b>You:</b> ${input.value}</div>`;
+            input.value = "";
+        }
+    </script>
+</body>
+</html>
